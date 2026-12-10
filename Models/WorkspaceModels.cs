@@ -120,6 +120,8 @@ public class WorkspaceStore
     public bool StartWithWindows { get; set; } = true;
     public bool MinimizeToTrayOnFocusLoss { get; set; } = true;
     public string Hotkey { get; set; } = "Win+Shift+E";
+    public bool SetupCompleted { get; set; } = false;
+    public string InstallPath { get; set; } = "";
     public ObservableCollection<WorkspaceGroup> Groups { get; set; } = new();
     public string? LastSelectedWorkspaceId { get; set; }
 }

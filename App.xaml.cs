@@ -36,6 +36,44 @@ public partial class App : System.Windows.Application
             ApplyTheme("Light");
         }
 
+        // First-run setup prompt
+        if (!store.SetupCompleted)
+        {
+            var defaultInstall = string.IsNullOrWhiteSpace(store.InstallPath)
+                ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ExplorerWorkspaces", "app")
+                : store.InstallPath;
+
+            var setup = new SetupDialog(defaultInstall, store.Hotkey);
+            var setupResult = setup.ShowDialog();
+            if (setupResult == true)
+            {
+                store.InstallPath = setup.InstallPath;
+                store.Hotkey = setup.HotkeyText;
+                store.StartWithWindows = setup.StartWithWindows;
+                store.SetupCompleted = true;
+
+                var installMsg = TryInstallToLocation(store.InstallPath);
+                var shortcutMsg = setup.CreateDesktopShortcut ? TryCreateDesktopShortcut(store.InstallPath) : "Desktop shortcut skipped.";
+
+                // Apply startup registration against the installed location (or current exe if install failed).
+                var startupMsg = ApplyStartupRegistration(store.StartWithWindows, store.InstallPath);
+                store.StartupRegistered = store.StartWithWindows;
+                WorkspaceStorage.Save(store);
+
+                System.Windows.MessageBox.Show(
+                    $"Setup complete.\n\n{installMsg}\n{shortcutMsg}\n{startupMsg}\nHotkey: {store.Hotkey}",
+                    "Explorer Workspaces Setup",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Information);
+            }
+            else
+            {
+                // User skipped setup; don't nag every launch, but keep defaults.
+                store.SetupCompleted = true;
+                WorkspaceStorage.Save(store);
+            }
+        }
+
         // First startup: register per-user auto-start (runs at sign-in). A Windows SCM "service"
         // is not appropriate for an interactive tray/GUI app, so we register as a startup app instead.
         TryRegisterStartupOnce(store);
@@ -198,11 +236,11 @@ public partial class App : System.Windows.Application
         }
     }
 
-    public static string ApplyStartupRegistration(bool enable)
+    public static string ApplyStartupRegistration(bool enable, string? preferredExePath = null)
     {
         try
         {
-            var exePath = Environment.ProcessPath;
+            var exePath = ResolveStartupExePath(preferredExePath);
             if (string.IsNullOrWhiteSpace(exePath))
                 return "Start with Windows not changed (unknown executable path).";
 
@@ -229,6 +267,115 @@ public partial class App : System.Windows.Application
         catch (Exception ex)
         {
             return $"Start with Windows not changed ({ex.Message}).";
+        }
+    }
+
+    private static string? ResolveStartupExePath(string? preferredExePath = null)
+    {
+        if (!string.IsNullOrWhiteSpace(preferredExePath))
+        {
+            var candidate = preferredExePath;
+            if (Directory.Exists(candidate)) candidate = Path.Combine(candidate, "ExplorerWorkspaces.exe");
+            if (File.Exists(candidate)) return Path.GetFullPath(candidate);
+        }
+
+        // If a configured install exists, prefer it.
+        try
+        {
+            var store = WorkspaceStorage.Load();
+            if (!string.IsNullOrWhiteSpace(store.InstallPath))
+            {
+                var installed = Path.Combine(store.InstallPath, "ExplorerWorkspaces.exe");
+                if (File.Exists(installed)) return Path.GetFullPath(installed);
+            }
+        }
+        catch { }
+
+        return Environment.ProcessPath;
+    }
+
+    private static string TryInstallToLocation(string installPath)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(installPath)) return "Install skipped (no path).";
+
+            var sourceDir = AppContext.BaseDirectory;
+            if (string.IsNullOrWhiteSpace(sourceDir) || !Directory.Exists(sourceDir))
+                return "Install skipped (source directory not found).";
+
+            installPath = Path.GetFullPath(installPath);
+            Directory.CreateDirectory(installPath);
+
+            var sourceExe = Environment.ProcessPath;
+            var destExe = Path.Combine(installPath, "ExplorerWorkspaces.exe");
+
+            // If we're already running from the target location, nothing to copy.
+            if (!string.IsNullOrWhiteSpace(sourceExe) &&
+                string.Equals(Path.GetFullPath(sourceExe), Path.GetFullPath(destExe), StringComparison.OrdinalIgnoreCase))
+            {
+                return $"Already running from install location: {installPath}";
+            }
+
+            // Copy app files (bin/publish contents) to install location.
+            foreach (var file in Directory.GetFiles(sourceDir, "*", SearchOption.AllDirectories))
+            {
+                var rel = Path.GetRelativePath(sourceDir, file);
+                var dest = Path.Combine(installPath, rel);
+                Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
+                File.Copy(file, dest, overwrite: true);
+            }
+
+            return $"Installed to: {installPath}";
+        }
+        catch (Exception ex)
+        {
+            return $"Install failed: {ex.Message}";
+        }
+    }
+
+    private static string TryCreateDesktopShortcut(string installPath)
+    {
+        try
+        {
+            var exePath = Path.Combine(installPath, "ExplorerWorkspaces.exe");
+            if (!File.Exists(exePath))
+            {
+                // Fallback to current exe
+                exePath = Environment.ProcessPath ?? "";
+            }
+            if (string.IsNullOrWhiteSpace(exePath) || !File.Exists(exePath))
+                return "Desktop shortcut not created (exe not found).";
+
+            var desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+            if (string.IsNullOrWhiteSpace(desktop)) return "Desktop shortcut not created (desktop path not found).";
+            Directory.CreateDirectory(desktop);
+            var shortcutPath = Path.Combine(desktop, "Explorer Workspaces.lnk");
+
+            var ps = $"""
+ = New-Object -ComObject WScript.Shell
+ = .CreateShortcut('{shortcutPath.Replace("'", "''")}')
+.TargetPath = '{exePath.Replace("'", "''")}'
+.WorkingDirectory = '{Path.GetDirectoryName(exePath)!.Replace("'", "''")}'
+.IconLocation = '{exePath.Replace("'", "''")},0'
+.Description = 'Explorer Workspaces'
+.Save()
+""";
+            var psi = new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = "powershell.exe",
+                Arguments = "-NoProfile -ExecutionPolicy Bypass -Command \"" + ps.Replace("\"", "\"") + "\"",
+                UseShellExecute = false,
+                CreateNoWindow = true
+            };
+            using var proc = System.Diagnostics.Process.Start(psi);
+            proc?.WaitForExit(5000);
+            if (File.Exists(shortcutPath)) return "Desktop shortcut created.";
+            return "Desktop shortcut may not have been created.";
+        }
+        catch (Exception ex)
+        {
+            return $"Desktop shortcut not created: {ex.Message}";
         }
     }
 }
