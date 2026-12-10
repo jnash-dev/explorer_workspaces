@@ -126,6 +126,18 @@ public class WorkspaceStore
     public string? LastSelectedWorkspaceId { get; set; }
 }
 
+public class AppSettingsData
+{
+    public int Version { get; set; } = 1;
+    public string Theme { get; set; } = "Light";
+    public bool StartupRegistered { get; set; } = false;
+    public bool StartWithWindows { get; set; } = true;
+    public bool MinimizeToTrayOnFocusLoss { get; set; } = true;
+    public string Hotkey { get; set; } = "Win+Shift+E";
+    public bool SetupCompleted { get; set; } = false;
+    public string InstallPath { get; set; } = "";
+}
+
 
 
 

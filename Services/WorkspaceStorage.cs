@@ -20,11 +20,17 @@ public static class WorkspaceStorage
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ExplorerWorkspaces");
 
     public static string DataFile => Path.Combine(DataDir, "workspaces.json");
+    public static string SettingsFile => Path.Combine(DataDir, "settings.json");
 
     public static WorkspaceStore Load()
     {
+        WorkspaceStore store;
         if (!File.Exists(DataFile))
-            return CreateDefaultStore();
+        {
+            store = CreateDefaultStore();
+            ApplySettingsOverlay(store);
+            return store;
+        }
 
         try
         {
@@ -32,12 +38,10 @@ public static class WorkspaceStorage
             if (string.IsNullOrWhiteSpace(json))
                 throw new InvalidDataException("Workspace file is empty.");
 
-            var store = JsonSerializer.Deserialize<WorkspaceStore>(json, JsonOptions);
-            if (store == null)
-                throw new InvalidDataException("Workspace file could not be parsed.");
+            store = JsonSerializer.Deserialize<WorkspaceStore>(json, JsonOptions)
+                ?? throw new InvalidDataException("Workspace file could not be parsed.");
 
             Normalize(store);
-            return store;
         }
         catch (Exception ex)
         {
@@ -57,6 +61,60 @@ public static class WorkspaceStorage
                 "Close other ExplorerWorkspaces instances and check the JSON file before restarting.",
                 ex);
         }
+
+        // Persisted settings live in settings.json so preferences survive workspace data issues.
+        ApplySettingsOverlay(store);
+        return store;
+    }
+
+    public static void SaveSettings(WorkspaceStore store)
+    {
+        Directory.CreateDirectory(DataDir);
+        var settings = new AppSettingsData
+        {
+            Version = 1,
+            Theme = store.Theme,
+            StartupRegistered = store.StartupRegistered,
+            StartWithWindows = store.StartWithWindows,
+            MinimizeToTrayOnFocusLoss = store.MinimizeToTrayOnFocusLoss,
+            Hotkey = store.Hotkey,
+            SetupCompleted = store.SetupCompleted,
+            InstallPath = store.InstallPath ?? ""
+        };
+        var json = JsonSerializer.Serialize(settings, JsonOptions);
+        var tmp = SettingsFile + ".tmp";
+        File.WriteAllText(tmp, json);
+        File.Move(tmp, SettingsFile, overwrite: true);
+    }
+
+    private static void ApplySettingsOverlay(WorkspaceStore store)
+    {
+        try
+        {
+            if (File.Exists(SettingsFile))
+            {
+                var json = ReadAllTextShared(SettingsFile);
+                var settings = JsonSerializer.Deserialize<AppSettingsData>(json, JsonOptions);
+                if (settings != null)
+                {
+                    if (!string.IsNullOrWhiteSpace(settings.Theme)) store.Theme = settings.Theme;
+                    store.StartupRegistered = settings.StartupRegistered;
+                    store.StartWithWindows = settings.StartWithWindows;
+                    store.MinimizeToTrayOnFocusLoss = settings.MinimizeToTrayOnFocusLoss;
+                    if (!string.IsNullOrWhiteSpace(settings.Hotkey)) store.Hotkey = settings.Hotkey;
+                    store.SetupCompleted = settings.SetupCompleted;
+                    if (!string.IsNullOrWhiteSpace(settings.InstallPath)) store.InstallPath = settings.InstallPath;
+                    return;
+                }
+            }
+
+            // Migrate existing settings from workspaces.json on first run.
+            SaveSettings(store);
+        }
+        catch
+        {
+            // Best-effort: keep settings from workspace store.
+        }
     }
 
     private static string ReadAllTextShared(string path)
@@ -74,6 +132,9 @@ public static class WorkspaceStorage
         var tmp = DataFile + ".tmp";
         File.WriteAllText(tmp, json);
         File.Move(tmp, DataFile, overwrite: true);
+
+        // Keep preferences persisted separately so they survive workspace-data issues.
+        try { SaveSettings(store); } catch { /* best-effort */ }
     }
 
     private static void Normalize(WorkspaceStore store)
