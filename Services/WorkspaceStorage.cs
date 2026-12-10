@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using ExplorerWorkspaces.Models;
@@ -21,9 +22,11 @@ public static class WorkspaceStorage
 
     public static string DataFile => Path.Combine(DataDir, "workspaces.json");
     public static string BackupFile => DataFile + ".bak";
+    public static string SettingsFile => Path.Combine(DataDir, "settings.json");
 
     public static WorkspaceStore Load()
     {
+        WorkspaceStore store;
         if (!File.Exists(DataFile))
         {
             // If main file is missing but a backup exists, recover instead of silently starting fresh.
@@ -33,6 +36,7 @@ public static class WorkspaceStorage
                 if (recovered != null)
                 {
                     Normalize(recovered);
+                    ApplySettingsOverlay(recovered);
                     try { Save(recovered); } catch { /* best-effort restore */ }
                     return recovered;
                 }
@@ -46,12 +50,15 @@ public static class WorkspaceStorage
                 if (recovered != null)
                 {
                     Normalize(recovered);
+                    ApplySettingsOverlay(recovered);
                     try { Save(recovered); } catch { /* best-effort restore */ }
                     return recovered;
                 }
             }
 
-            return CreateDefaultStore();
+            store = CreateDefaultStore();
+            ApplySettingsOverlay(store);
+            return store;
         }
 
         try
@@ -60,12 +67,10 @@ public static class WorkspaceStorage
             if (string.IsNullOrWhiteSpace(json))
                 throw new InvalidDataException("Workspace file is empty.");
 
-            var store = JsonSerializer.Deserialize<WorkspaceStore>(json, JsonOptions);
-            if (store == null)
-                throw new InvalidDataException("Workspace file could not be parsed.");
+            store = JsonSerializer.Deserialize<WorkspaceStore>(json, JsonOptions)
+                ?? throw new InvalidDataException("Workspace file could not be parsed.");
 
             Normalize(store);
-            return store;
         }
         catch (Exception ex)
         {
@@ -87,6 +92,7 @@ public static class WorkspaceStorage
                 if (recovered != null)
                 {
                     Normalize(recovered);
+                    ApplySettingsOverlay(recovered);
                     try { Save(recovered); } catch { /* best-effort */ }
                     return recovered;
                 }
@@ -96,6 +102,60 @@ public static class WorkspaceStorage
                 $"Failed to load workspace data from '{DataFile}'. A backup was attempted (.corrupt-*). " +
                 "Close other ExplorerWorkspaces instances and check the JSON/backup files before restarting.",
                 ex);
+        }
+
+        // Persisted settings live in settings.json so preferences survive workspace data issues.
+        ApplySettingsOverlay(store);
+        return store;
+    }
+
+    public static void SaveSettings(WorkspaceStore store)
+    {
+        Directory.CreateDirectory(DataDir);
+        var settings = new AppSettingsData
+        {
+            Version = 1,
+            Theme = store.Theme,
+            StartupRegistered = store.StartupRegistered,
+            StartWithWindows = store.StartWithWindows,
+            MinimizeToTrayOnFocusLoss = store.MinimizeToTrayOnFocusLoss,
+            Hotkey = store.Hotkey,
+            SetupCompleted = store.SetupCompleted,
+            InstallPath = store.InstallPath ?? ""
+        };
+        var json = JsonSerializer.Serialize(settings, JsonOptions);
+        var tmp = SettingsFile + ".tmp";
+        File.WriteAllText(tmp, json);
+        File.Move(tmp, SettingsFile, overwrite: true);
+    }
+
+    private static void ApplySettingsOverlay(WorkspaceStore store)
+    {
+        try
+        {
+            if (File.Exists(SettingsFile))
+            {
+                var json = ReadAllTextShared(SettingsFile);
+                var settings = JsonSerializer.Deserialize<AppSettingsData>(json, JsonOptions);
+                if (settings != null)
+                {
+                    if (!string.IsNullOrWhiteSpace(settings.Theme)) store.Theme = settings.Theme;
+                    store.StartupRegistered = settings.StartupRegistered;
+                    store.StartWithWindows = settings.StartWithWindows;
+                    store.MinimizeToTrayOnFocusLoss = settings.MinimizeToTrayOnFocusLoss;
+                    if (!string.IsNullOrWhiteSpace(settings.Hotkey)) store.Hotkey = settings.Hotkey;
+                    store.SetupCompleted = settings.SetupCompleted;
+                    if (!string.IsNullOrWhiteSpace(settings.InstallPath)) store.InstallPath = settings.InstallPath;
+                    return;
+                }
+            }
+
+            // Migrate existing settings from workspaces.json on first run.
+            SaveSettings(store);
+        }
+        catch
+        {
+            // Best-effort: keep settings from workspace store.
         }
     }
 
@@ -151,6 +211,9 @@ public static class WorkspaceStorage
         }
 
         File.Move(tmp, DataFile, overwrite: true);
+
+        // Keep preferences persisted separately so they survive workspace-data issues.
+        try { SaveSettings(store); } catch { /* best-effort */ }
     }
 
     private static void Normalize(WorkspaceStore store)
@@ -193,4 +256,3 @@ public static class WorkspaceStorage
         return store;
     }
 }
-
