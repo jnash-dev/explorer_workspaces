@@ -3,10 +3,13 @@ name: Build, Test, Deploy
 on:
   push:
     branches: [ main ]
+  pull_request:
+    branches: [ main ]
   workflow_dispatch:
 
 jobs:
-  build-test-deploy:
+  quality:
+    name: Build / Lint / Test
     runs-on: [self-hosted, Windows, X64]
     defaults:
       run:
@@ -24,11 +27,63 @@ jobs:
           dotnet restore ExplorerWorkspaces.csproj
           dotnet restore tests/ExplorerWorkspaces.Tests/ExplorerWorkspaces.Tests.csproj
 
+      - name: Lint (dotnet format)
+        run: dotnet format ExplorerWorkspaces.csproj --verify-no-changes --verbosity diagnostic
+
+      - name: Security / malicious-code scan (Gitleaks - open source)
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $gitleaksVersion = '8.21.2'
+          $url = "https://github.com/gitleaks/gitleaks/releases/download/v$gitleaksVersion/gitleaks_${gitleaksVersion}_windows_x64.zip"
+          $zip = Join-Path $env:RUNNER_TEMP "gitleaks.zip"
+          $dest = Join-Path $env:RUNNER_TEMP "gitleaks"
+          Invoke-WebRequest -Uri $url -OutFile $zip
+          if (Test-Path $dest) { Remove-Item $dest -Recurse -Force }
+          Expand-Archive -Path $zip -DestinationPath $dest -Force
+          & (Join-Path $dest "gitleaks.exe") detect --source . --no-git --redact --exit-code 1
+
       - name: Build (Release)
         run: dotnet build ExplorerWorkspaces.csproj -c Release --no-restore
 
       - name: Test
-        run: dotnet test tests/ExplorerWorkspaces.Tests/ExplorerWorkspaces.Tests.csproj -c Release --no-restore
+        run: dotnet test tests/ExplorerWorkspaces.Tests/ExplorerWorkspaces.Tests.csproj -c Release --no-restore --logger "trx;LogFileName=test-results.trx"
+
+      - name: Publish artifact (Release build)
+        run: dotnet publish ExplorerWorkspaces.csproj -c Release -o artifacts/publish --no-build
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: tests/ExplorerWorkspaces.Tests/TestResults/*.trx
+          if-no-files-found: ignore
+
+      - name: Upload published app
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: explorer-workspaces-publish
+          path: artifacts/publish/
+          if-no-files-found: error
+
+  deploy:
+    name: Deploy to local system
+    needs: quality
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, Windows, X64]
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Restore
+        run: dotnet restore ExplorerWorkspaces.csproj
+
+      - name: Build (Release)
+        run: dotnet build ExplorerWorkspaces.csproj -c Release --no-restore
 
       - name: Publish
         run: dotnet publish ExplorerWorkspaces.csproj -c Release -o artifacts/publish --no-build
