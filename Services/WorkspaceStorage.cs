@@ -20,11 +20,39 @@ public static class WorkspaceStorage
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ExplorerWorkspaces");
 
     public static string DataFile => Path.Combine(DataDir, "workspaces.json");
+    public static string BackupFile => DataFile + ".bak";
 
     public static WorkspaceStore Load()
     {
         if (!File.Exists(DataFile))
+        {
+            // If main file is missing but a backup exists, recover instead of silently starting fresh.
+            if (File.Exists(BackupFile))
+            {
+                var recovered = TryLoadFromPath(BackupFile);
+                if (recovered != null)
+                {
+                    Normalize(recovered);
+                    try { Save(recovered); } catch { /* best-effort restore */ }
+                    return recovered;
+                }
+            }
+
+            // Check for timestamped corrupt backups as a last resort.
+            var latestCorrupt = GetLatestBackup("*.corrupt-*");
+            if (latestCorrupt != null)
+            {
+                var recovered = TryLoadFromPath(latestCorrupt);
+                if (recovered != null)
+                {
+                    Normalize(recovered);
+                    try { Save(recovered); } catch { /* best-effort restore */ }
+                    return recovered;
+                }
+            }
+
             return CreateDefaultStore();
+        }
 
         try
         {
@@ -41,7 +69,7 @@ public static class WorkspaceStorage
         }
         catch (Exception ex)
         {
-            // Do NOT silently reset user data. Back up the unreadable file and surface the error.
+            // Do NOT silently reset user data. Back up the unreadable file and try rolling backup.
             try
             {
                 if (File.Exists(DataFile))
@@ -52,11 +80,50 @@ public static class WorkspaceStorage
             }
             catch { /* ignore */ }
 
+            // Try auto-recovery from rolling backup before failing.
+            if (File.Exists(BackupFile))
+            {
+                var recovered = TryLoadFromPath(BackupFile);
+                if (recovered != null)
+                {
+                    Normalize(recovered);
+                    try { Save(recovered); } catch { /* best-effort */ }
+                    return recovered;
+                }
+            }
+
             throw new InvalidOperationException(
                 $"Failed to load workspace data from '{DataFile}'. A backup was attempted (.corrupt-*). " +
-                "Close other ExplorerWorkspaces instances and check the JSON file before restarting.",
+                "Close other ExplorerWorkspaces instances and check the JSON/backup files before restarting.",
                 ex);
         }
+    }
+
+    private static WorkspaceStore? TryLoadFromPath(string path)
+    {
+        try
+        {
+            var json = ReadAllTextShared(path);
+            if (string.IsNullOrWhiteSpace(json)) return null;
+            return JsonSerializer.Deserialize<WorkspaceStore>(json, JsonOptions);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static string? GetLatestBackup(string pattern)
+    {
+        try
+        {
+            var dir = Path.GetDirectoryName(DataFile);
+            if (string.IsNullOrWhiteSpace(dir) || !Directory.Exists(dir)) return null;
+            return Directory.GetFiles(dir, Path.GetFileName(DataFile) + pattern)
+                .OrderByDescending(f => f, StringComparer.OrdinalIgnoreCase)
+                .FirstOrDefault();
+        }
+        catch { return null; }
     }
 
     private static string ReadAllTextShared(string path)
@@ -71,8 +138,18 @@ public static class WorkspaceStorage
     {
         Directory.CreateDirectory(DataDir);
         var json = JsonSerializer.Serialize(store, JsonOptions);
-        var tmp = DataFile + ".tmp";
+        var tmp = DataFile + ".tmp." + Guid.NewGuid().ToString("N");
+
+        // Write temp file first.
         File.WriteAllText(tmp, json);
+
+        // Keep rolling backup of last known-good file before replacing it.
+        if (File.Exists(DataFile))
+        {
+            try { File.Copy(DataFile, BackupFile, overwrite: true); }
+            catch { /* backup is best-effort; do not block save */ }
+        }
+
         File.Move(tmp, DataFile, overwrite: true);
     }
 
