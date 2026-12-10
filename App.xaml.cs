@@ -13,6 +13,7 @@ public partial class App : System.Windows.Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        ShutdownMode = ShutdownMode.OnExplicitShutdown;
         DispatcherUnhandledException += (_, ex) =>
         {
             System.Windows.MessageBox.Show(
@@ -352,7 +353,7 @@ public partial class App : System.Windows.Application
             Directory.CreateDirectory(desktop);
             var shortcutPath = Path.Combine(desktop, "Explorer Workspaces.lnk");
 
-            var ps = $"""
+            var script = $@"
  = New-Object -ComObject WScript.Shell
  = .CreateShortcut('{shortcutPath.Replace("'", "''")}')
 .TargetPath = '{exePath.Replace("'", "''")}'
@@ -360,18 +361,25 @@ public partial class App : System.Windows.Application
 .IconLocation = '{exePath.Replace("'", "''")},0'
 .Description = 'Explorer Workspaces'
 .Save()
-""";
+";
+            var tempScript = Path.Combine(Path.GetTempPath(), "ew-create-shortcut.ps1");
+            File.WriteAllText(tempScript, script);
+
             var psi = new System.Diagnostics.ProcessStartInfo
             {
                 FileName = "powershell.exe",
-                Arguments = "-NoProfile -ExecutionPolicy Bypass -Command \"" + ps.Replace("\"", "\"") + "\"",
+                Arguments = $"-NoProfile -ExecutionPolicy Bypass -File \"{tempScript}\"",
                 UseShellExecute = false,
-                CreateNoWindow = true
+                CreateNoWindow = true,
+                RedirectStandardError = true,
+                RedirectStandardOutput = true
             };
             using var proc = System.Diagnostics.Process.Start(psi);
-            proc?.WaitForExit(5000);
+            proc?.WaitForExit(8000);
+            try { File.Delete(tempScript); } catch { }
+
             if (File.Exists(shortcutPath)) return "Desktop shortcut created.";
-            return "Desktop shortcut may not have been created.";
+            return "Desktop shortcut not created (shortcut file was not created).";
         }
         catch (Exception ex)
         {
