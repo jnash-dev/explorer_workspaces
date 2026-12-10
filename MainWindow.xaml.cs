@@ -729,15 +729,21 @@ public partial class MainWindow : Window
                 .ToList();
             if (paths.Count == 0) { Status("Selected item(s) have no path to open in Explorer."); return; }
 
-            if (paths.Count > 1)
+            var dirPaths = paths.Where(Directory.Exists).ToList();
+            var filePaths = paths.Where(p => !Directory.Exists(p)).ToList();
+
+            if (dirPaths.Count > 1)
             {
-                _ = RunOnStaThread(() => ShellActions.OpenFoldersAsTabs(paths));
-                Status($"Opened {paths.Count} folder(s) in one Explorer window.");
+                _ = RunOnStaThread(() => ShellActions.OpenFoldersAsTabs(dirPaths));
+                foreach (var file in filePaths.Where(File.Exists))
+                    ShellActions.OpenInExplorer(file);
+                Status($"Opened {dirPaths.Count} folder(s) in one Explorer window." + (filePaths.Count > 0 ? $" Revealed/opened {filePaths.Count} file path(s)." : ""));
             }
             else
             {
-                ShellActions.OpenInExplorer(paths[0]);
-                Status($"Opened in Explorer: {paths[0]}");
+                foreach (var p in paths)
+                    ShellActions.OpenInExplorer(p);
+                Status(paths.Count == 1 ? $"Opened in Explorer: {paths[0]}" : $"Opened {paths.Count} item(s) in Explorer.");
             }
         }
         catch (Exception ex)

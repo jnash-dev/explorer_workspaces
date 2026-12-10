@@ -10,6 +10,12 @@ namespace ExplorerWorkspaces.Services;
 
 public static class ShellActions
 {
+    private static string QuoteArg(string value)
+    {
+        // Windows file paths cannot contain quotes, but strip them defensively.
+        var clean = (value ?? string.Empty).Replace("\"", string.Empty);
+        return "\"" + clean + "\"";
+    }
     public static void OpenInExplorer(string path)
     {
         if (string.IsNullOrWhiteSpace(path)) return;
@@ -20,7 +26,7 @@ public static class ShellActions
             Process.Start(new ProcessStartInfo
             {
                 FileName = "explorer.exe",
-                Arguments = $"/select,\"{path}\"",
+                Arguments = $"/select,{QuoteArg(path)}",
                 UseShellExecute = true
             });
             return;
@@ -30,7 +36,7 @@ public static class ShellActions
         Process.Start(new ProcessStartInfo
         {
             FileName = "explorer.exe",
-            Arguments = $"\"{path}\"",
+            Arguments = QuoteArg(path),
             UseShellExecute = true
         });
     }
@@ -43,7 +49,7 @@ public static class ShellActions
             Process.Start(new ProcessStartInfo
             {
                 FileName = "explorer.exe",
-                Arguments = $"/select,\"{path}\"",
+                Arguments = $"/select,{QuoteArg(path)}",
                 UseShellExecute = true
             });
         }
@@ -65,7 +71,7 @@ public static class ShellActions
             Process.Start(new ProcessStartInfo
             {
                 FileName = "wt.exe",
-                Arguments = $"-d \"{dirForArg}\"",
+                Arguments = $"-d {QuoteArg(dirForArg)}",
                 UseShellExecute = true
             });
         }
@@ -89,7 +95,7 @@ public static class ShellActions
             Process.Start(new ProcessStartInfo
             {
                 FileName = "code",
-                Arguments = $"\"{target}\"",
+                Arguments = QuoteArg(target),
                 UseShellExecute = true
             });
         }
@@ -99,7 +105,7 @@ public static class ShellActions
             Process.Start(new ProcessStartInfo
             {
                 FileName = "cmd.exe",
-                Arguments = $"/c code \"{target}\"",
+                Arguments = $"/c code {QuoteArg(target)}",
                 UseShellExecute = true,
                 CreateNoWindow = true
             });
@@ -146,7 +152,7 @@ public static class ShellActions
         try
         {
             // -w 0 targets current WT window (creates one if needed). -d also sets starting dir.
-            var args = $"-w 0 nt -d \"{dirForArg}\" -- powershell.exe -NoExit -EncodedCommand {encoded}";
+            var args = $"-w 0 nt -d {QuoteArg(dirForArg)} -- powershell.exe -NoExit -EncodedCommand {encoded}";
             Process.Start(new ProcessStartInfo
             {
                 FileName = "wt.exe",
@@ -238,7 +244,7 @@ public static class ShellActions
         Process.Start(new ProcessStartInfo
         {
             FileName = "explorer.exe",
-            Arguments = $"/n,\"{first}\"",
+            Arguments = $"/n,{QuoteArg(first)}",
             UseShellExecute = true
         });
 
