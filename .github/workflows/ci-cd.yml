@@ -30,6 +30,18 @@ jobs:
       - name: Lint (dotnet format)
         run: dotnet format ExplorerWorkspaces.csproj --verify-no-changes --verbosity diagnostic
 
+      - name: Security / malicious-code scan (Gitleaks - open source)
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $gitleaksVersion = '8.21.2'
+          $url = "https://github.com/gitleaks/gitleaks/releases/download/v$gitleaksVersion/gitleaks_${gitleaksVersion}_windows_x64.zip"
+          $zip = Join-Path $env:RUNNER_TEMP "gitleaks.zip"
+          $dest = Join-Path $env:RUNNER_TEMP "gitleaks"
+          Invoke-WebRequest -Uri $url -OutFile $zip
+          if (Test-Path $dest) { Remove-Item $dest -Recurse -Force }
+          Expand-Archive -Path $zip -DestinationPath $dest -Force
+          & (Join-Path $dest "gitleaks.exe") detect --source . --no-git --redact --exit-code 1
+
       - name: Build (Release)
         run: dotnet build ExplorerWorkspaces.csproj -c Release --no-restore
 
