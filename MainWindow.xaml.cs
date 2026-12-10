@@ -219,7 +219,7 @@ public partial class MainWindow : Window
             {
                 Text = "Explorer Workspaces",
                 Visible = true,
-                Icon = System.Drawing.SystemIcons.Application
+                Icon = LoadTrayIcon()
             };
             _tray.DoubleClick += (_, _) => Dispatcher.Invoke(ShowAndActivate);
 
@@ -228,6 +228,35 @@ public partial class MainWindow : Window
             _tray.ContextMenuStrip = menu;
         }
         catch { /* tray is optional */ }
+    }
+
+    private static System.Drawing.Icon LoadTrayIcon()
+    {
+        try
+        {
+            var uri = new Uri("pack://application:,,,/assets/app.ico", UriKind.Absolute);
+            var streamInfo = System.Windows.Application.GetResourceStream(uri);
+            if (streamInfo?.Stream != null)
+            {
+                using var s = streamInfo.Stream;
+                // Prefer a small icon size for the notification area.
+                return new System.Drawing.Icon(s, new System.Drawing.Size(32, 32));
+            }
+        }
+        catch { }
+
+        try
+        {
+            var exePath = Environment.ProcessPath;
+            if (!string.IsNullOrWhiteSpace(exePath) && File.Exists(exePath))
+            {
+                var associated = System.Drawing.Icon.ExtractAssociatedIcon(exePath);
+                if (associated != null) return associated;
+            }
+        }
+        catch { }
+
+        return System.Drawing.SystemIcons.Application;
     }
 
     private void ShowAndActivate()
