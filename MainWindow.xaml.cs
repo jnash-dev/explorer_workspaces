@@ -1167,6 +1167,7 @@ public partial class MainWindow : Window
             }
         });
         thread.IsBackground = true;
+        thread.Name = "ExplorerWorkspaces.STA";
         thread.SetApartmentState(System.Threading.ApartmentState.STA);
         thread.Start();
         return tcs.Task;
