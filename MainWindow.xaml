@@ -6,6 +6,7 @@
         xmlns:local="clr-namespace:ExplorerWorkspaces"
         mc:Ignorable="d"
         Title="Explorer Workspaces" Height="760" Width="1180" MinHeight="520" MinWidth="900"
+        Icon="assets/app.ico"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource App.Background}" Foreground="{DynamicResource App.Text}">
     <Window.Resources>

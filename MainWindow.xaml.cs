@@ -84,14 +84,13 @@ public partial class MainWindow : Window
         Deactivated += Window_Deactivated;
     }
 
-    private bool _suppressAutoHide;
     private async void Window_Deactivated(object? sender, EventArgs e)
     {
         // Minimize to system tray when the app loses focus.
         // Delay slightly so focus transitions (e.g. opening owned dialogs) settle.
         await System.Threading.Tasks.Task.Delay(180);
         if (!_store.MinimizeToTrayOnFocusLoss) return;
-        if (_suppressAutoHide || IsActive || !IsVisible) return;
+        if (IsActive || !IsVisible) return;
 
         foreach (Window owned in OwnedWindows)
         {

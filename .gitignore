@@ -5,3 +5,7 @@ obj/
 *.suo
 *.tmp
 _fix*.py
+
+artifacts/
+TestResults/
+

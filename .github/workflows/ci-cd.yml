@@ -1,0 +1,42 @@
+name: Build, Test, Deploy
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-test-deploy:
+    runs-on: [self-hosted, Windows, X64]
+    defaults:
+      run:
+        shell: pwsh
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show dotnet info
+        run: dotnet --info
+
+      - name: Restore
+        run: |
+          dotnet restore ExplorerWorkspaces.csproj
+          dotnet restore tests/ExplorerWorkspaces.Tests/ExplorerWorkspaces.Tests.csproj
+
+      - name: Build (Release)
+        run: dotnet build ExplorerWorkspaces.csproj -c Release --no-restore
+
+      - name: Test
+        run: dotnet test tests/ExplorerWorkspaces.Tests/ExplorerWorkspaces.Tests.csproj -c Release --no-restore
+
+      - name: Publish
+        run: dotnet publish ExplorerWorkspaces.csproj -c Release -o artifacts/publish --no-build
+
+      - name: Deploy to local system
+        run: |
+          $dest = Join-Path $env:LOCALAPPDATA "ExplorerWorkspaces\app"
+          New-Item -ItemType Directory -Force -Path $dest | Out-Null
+          Copy-Item -Path "artifacts/publish/*" -Destination $dest -Recurse -Force
+          Write-Host "Deployed to $dest"
+          Get-ChildItem $dest | Select-Object Name,Length,LastWriteTime | Format-Table -AutoSize
