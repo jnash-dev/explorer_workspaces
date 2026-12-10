@@ -37,6 +37,11 @@ jobs:
         run: |
           $dest = Join-Path $env:LOCALAPPDATA "ExplorerWorkspaces\app"
           New-Item -ItemType Directory -Force -Path $dest | Out-Null
+
+          # Stop running app so files can be replaced (local self-hosted runner deploy).
+          Get-Process ExplorerWorkspaces -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+          Start-Sleep -Milliseconds 500
+
           Copy-Item -Path "artifacts/publish/*" -Destination $dest -Recurse -Force
           Write-Host "Deployed to $dest"
           Get-ChildItem $dest | Select-Object Name,Length,LastWriteTime | Format-Table -AutoSize
