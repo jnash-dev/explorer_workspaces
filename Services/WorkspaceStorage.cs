@@ -124,7 +124,7 @@ public static class WorkspaceStorage
             InstallPath = store.InstallPath ?? ""
         };
         var json = JsonSerializer.Serialize(settings, JsonOptions);
-        var tmp = SettingsFile + ".tmp";
+        var tmp = SettingsFile + ".tmp." + Guid.NewGuid().ToString("N");
         File.WriteAllText(tmp, json);
         File.Move(tmp, SettingsFile, overwrite: true);
     }
