@@ -1,0 +1,39 @@
+<Window x:Class="ExplorerWorkspaces.AddActionDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Add Action" Width="560" SizeToContent="Height" WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize" Background="{DynamicResource App.Background}" Foreground="{DynamicResource App.Text}" ShowInTaskbar="False">
+    <Border Padding="20" Background="{DynamicResource App.Background}">
+        <StackPanel>
+            <TextBlock x:Name="HeaderText" Text="Add workspace action / launch preset" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource App.Text}"/>
+            <TextBlock Text="Save commands, terminal tabs, or URLs so you can relaunch your setup after a reboot." Margin="0,6,0,16" Foreground="{DynamicResource App.TextMuted}" TextWrapping="Wrap"/>
+
+            <TextBlock Text="Type" Margin="0,0,0,6"/>
+            <ComboBox x:Name="TypeBox" MinHeight="32" SelectedIndex="0" SelectionChanged="TypeBox_SelectionChanged">
+                <ComboBoxItem Content="Terminal Command (Windows Terminal tab)" Tag="terminal-cmd"/>
+                <ComboBoxItem Content="Command / Program" Tag="command"/>
+                <ComboBoxItem Content="URL" Tag="url"/>
+                <ComboBoxItem Content="Folder / File Path" Tag="folder"/>
+            </ComboBox>
+
+            <TextBlock Text="Name" Margin="0,12,0,6"/>
+            <TextBox x:Name="NameBox"/>
+
+            <TextBlock x:Name="PathLabel" Text="Working directory" Margin="0,12,0,6"/>
+            <TextBox x:Name="PathBox"/>
+
+            <TextBlock x:Name="CommandLabel" Text="Command to run (e.g. npm run dev)" Margin="0,12,0,6"/>
+            <TextBox x:Name="CommandBox"/>
+
+            <TextBlock x:Name="ArgsLabel" Text="Arguments (optional)" Margin="0,12,0,6"/>
+            <TextBox x:Name="ArgsBox"/>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+                <Button x:Name="OkButton" MinWidth="88" Margin="0,0,8,0" IsDefault="True" Click="Ok_Click" Style="{StaticResource AccentButton}" Content="Add"/>
+                <Button MinWidth="88" IsCancel="True" Style="{StaticResource IconButton}" Content="Cancel"/>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>
+
+

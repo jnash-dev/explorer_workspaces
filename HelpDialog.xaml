@@ -1,0 +1,68 @@
+<Window x:Class="ExplorerWorkspaces.HelpDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Explorer Workspaces Help" Width="760" Height="720" MinWidth="620" MinHeight="480"
+        WindowStartupLocation="CenterOwner" Background="{DynamicResource App.Background}" Foreground="{DynamicResource App.Text}">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel>
+            <TextBlock Text="Explorer Workspaces — Help" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource App.Text}"/>
+            <TextBlock Text="Quick guide for workspaces, Explorer tabs, launch presets, and shortcuts." Margin="0,6,0,14" Foreground="{DynamicResource App.TextMuted}"/>
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <TextBlock Text="What this app does" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource App.TextMuted}" Margin="0,0,0,14"
+                           Text="Explorer Workspaces lets you group folders (and actions) into named workspaces, similar to tab groups in a browser. It is designed for modding and development workflows where a project spans multiple folders/tools."/>
+
+                <TextBlock Text="Workspaces" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource App.TextMuted}" Margin="0,0,0,14"
+                           Text="• New Workspace: creates a workspace group.&#x0a;• Rename / Pin / Set Color / Delete: manage the selected workspace.&#x0a;• Right-click a workspace in the left pane for the same actions, plus Duplicate and Open All.&#x0a;• Use the up/down arrows in the workspace pane to reorder workspaces.&#x0a;• The search box filters workspaces by name/description."/>
+
+                <TextBlock Text="Folders &amp; items" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource App.TextMuted}" Margin="0,0,0,14"
+                           Text="• Add Folder: pick a folder to add to the current workspace.&#x0a;• Add Path: manually type/paste a folder or file path.&#x0a;• Drag &amp; drop: drop folders/files from Explorer into the items list to add them.&#x0a;• Drag items inside the list to reorder them, or use the Up/Down buttons.&#x0a;• Double-click an item to open it.&#x0a;• Right-click an item for Open in Explorer, Open in Terminal, Open in VS Code, Reveal in Explorer, Copy Path, Rename, Edit, Set Color, Remove.&#x0a;• Status shows item type (Folder/File/URL/Command/Terminal preset) and flags problems (Missing folder/path, Missing file, Missing dir, No path). Hover the status for the full path."/>
+
+                <TextBlock Text="Open All as Explorer tabs" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource App.TextMuted}" Margin="0,0,0,14"
+                           Text="Open All (Tabs) opens the workspace folders in a single Windows 11 File Explorer window as tabs (best-effort). The app opens the first folder, then adds the remaining folders as tabs in that same window."/>
+
+                <TextBlock Text="Snapshot open Explorer tabs" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource App.TextMuted}" Margin="0,0,0,14"
+                           Text="Snapshot Open Explorer Tabs captures the folders currently open in File Explorer and adds them to the selected workspace. This is useful for saving your current working session."/>
+
+                <TextBlock Text="Launch presets (restore terminal tabs/commands after reboot)" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource App.TextMuted}" Margin="0,0,0,14"
+                           Text="Use Add Action to save launch presets in a workspace (and Edit to update them later):&#x0a;• Terminal Command (Windows Terminal tab): stores a working directory + command (e.g. npm run dev, dotnet watch run). Launch All Presets opens each as a new Windows Terminal tab and runs the command.&#x0a;• Command / Program: runs an executable/script with optional args.&#x0a;• URL: opens a web page.&#x0a;&#x0a;Tip: create one Terminal Command action per tab/command you normally keep running, then click Launch All Presets after reboot to restore your setup."/>
+
+                <TextBlock Text="Explorer right-click integration" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource App.TextMuted}" Margin="0,0,0,14"
+                           Text="The installer script adds an Explorer context menu (per-user, no admin) for folders, files, and folder background:&#x0a;• Add to Quick Captures&#x0a;• Add to Workspace...&#x0a;• Open Explorer Workspaces&#x0a;&#x0a;On Windows 11, classic menu entries may appear under 'Show more options'."/>
+
+                <TextBlock Text="Global hotkey" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource App.TextMuted}" Margin="0,0,0,14"
+                           Text="Global hotkey: toggles the Explorer Workspaces window (show/focus or minimize). Default is Win+Shift+E; you can remap it in Settings (supports modifier combos like Win/Ctrl/Alt/Shift + a key). The app must be running for the hotkey to work."/>
+
+                <TextBlock Text="Import / Export / data location" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource App.TextMuted}" Margin="0,0,0,14"
+                           Text="Workspaces are saved automatically to: %LOCALAPPDATA%\ExplorerWorkspaces\workspaces.json&#x0a;Use Export to back up/share the JSON, and Import to merge or replace workspaces."/>
+
+                <TextBlock Text="Notes" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource App.TextMuted}" Margin="0,0,0,0"
+                           Text="• 'Open All (Tabs)' is best-effort because Windows 11 does not expose a stable public API for creating Explorer tabs.&#x0a;• Terminal presets use Windows Terminal (wt.exe) when available and fall back to PowerShell.&#x0a;• Settings lets you toggle Start with Windows and minimize-on-focus-loss, and remap the global hotkey.&#x0a;• The app stores paths/actions; review commands before running imported workspaces."/>
+            </StackPanel>
+        </ScrollViewer>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+            <Button MinWidth="90" IsDefault="True" IsCancel="True" Style="{StaticResource AccentButton}" Content="Close"/>
+        </StackPanel>
+    </Grid>
+</Window>
+
+
