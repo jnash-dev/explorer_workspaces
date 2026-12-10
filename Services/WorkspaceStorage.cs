@@ -23,32 +23,48 @@ public static class WorkspaceStorage
 
     public static WorkspaceStore Load()
     {
+        if (!File.Exists(DataFile))
+            return CreateDefaultStore();
+
         try
         {
-            if (!File.Exists(DataFile))
-                return CreateDefaultStore();
+            var json = ReadAllTextShared(DataFile);
+            if (string.IsNullOrWhiteSpace(json))
+                throw new InvalidDataException("Workspace file is empty.");
 
-            var json = File.ReadAllText(DataFile);
             var store = JsonSerializer.Deserialize<WorkspaceStore>(json, JsonOptions);
-            if (store == null) return CreateDefaultStore();
+            if (store == null)
+                throw new InvalidDataException("Workspace file could not be parsed.");
+
             Normalize(store);
             return store;
         }
-        catch
+        catch (Exception ex)
         {
-            // If file is corrupted, keep a backup and start fresh.
+            // Do NOT silently reset user data. Back up the unreadable file and surface the error.
             try
             {
                 if (File.Exists(DataFile))
                 {
-                    var backup = DataFile + ".bak-" + DateTime.Now.ToString("yyyyMMddHHmmss");
+                    var backup = DataFile + ".corrupt-" + DateTime.Now.ToString("yyyyMMddHHmmss");
                     File.Copy(DataFile, backup, overwrite: false);
                 }
             }
             catch { /* ignore */ }
 
-            return CreateDefaultStore();
+            throw new InvalidOperationException(
+                $"Failed to load workspace data from '{DataFile}'. A backup was attempted (.corrupt-*). " +
+                "Close other ExplorerWorkspaces instances and check the JSON file before restarting.",
+                ex);
         }
+    }
+
+    private static string ReadAllTextShared(string path)
+    {
+        // Allow reads even if another process is writing/holding the file.
+        using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var sr = new StreamReader(fs);
+        return sr.ReadToEnd();
     }
 
     public static void Save(WorkspaceStore store)

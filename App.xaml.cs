@@ -31,10 +31,16 @@ public partial class App : System.Windows.Application
             store = WorkspaceStorage.Load();
             ApplyTheme(store.Theme);
         }
-        catch
+        catch (Exception ex)
         {
-            store = new WorkspaceStore();
-            ApplyTheme("Light");
+            System.Windows.MessageBox.Show(
+                "Could not load your workspace data, so the app will close to avoid overwriting it.\n\n" +
+                ex.Message + "\n\nIf a .corrupt-* backup was created, you can recover from it.",
+                "Explorer Workspaces",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+            Shutdown();
+            return;
         }
 
         // First-run setup prompt
@@ -353,15 +359,13 @@ public partial class App : System.Windows.Application
             Directory.CreateDirectory(desktop);
             var shortcutPath = Path.Combine(desktop, "Explorer Workspaces.lnk");
 
-            var script = $@"
- = New-Object -ComObject WScript.Shell
- = .CreateShortcut('{shortcutPath.Replace("'", "''")}')
-.TargetPath = '{exePath.Replace("'", "''")}'
-.WorkingDirectory = '{Path.GetDirectoryName(exePath)!.Replace("'", "''")}'
-.IconLocation = '{exePath.Replace("'", "''")},0'
-.Description = 'Explorer Workspaces'
-.Save()
-";
+            var script = "$WshShell = New-Object -ComObject WScript.Shell\r\n" +
+                         "$Shortcut = $WshShell.CreateShortcut('" + shortcutPath.Replace("'", "''") + "')\r\n" +
+                         "$Shortcut.TargetPath = '" + exePath.Replace("'", "''") + "'\r\n" +
+                         "$Shortcut.WorkingDirectory = '" + (Path.GetDirectoryName(exePath) ?? installPath).Replace("'", "''") + "'\r\n" +
+                         "$Shortcut.IconLocation = '" + exePath.Replace("'", "''") + ",0'\r\n" +
+                         "$Shortcut.Description = 'Explorer Workspaces'\r\n" +
+                         "$Shortcut.Save()\r\n";
             var tempScript = Path.Combine(Path.GetTempPath(), "ew-create-shortcut.ps1");
             File.WriteAllText(tempScript, script);
 
