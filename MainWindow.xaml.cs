@@ -590,16 +590,48 @@ public partial class MainWindow : Window
 
     private void OpenSelectedItem()
     {
-        var item = SelectedItem;
-        if (item == null) return;
+        var selected = ItemsList.SelectedItems.OfType<WorkspaceItem>().ToList();
+        if (selected.Count == 0 && SelectedItem is WorkspaceItem single) selected.Add(single);
+        if (selected.Count == 0) return;
+
         try
         {
-            OpenWorkspaceItem(item);
-            Status($"Opened '{item.Name}'.");
+            if (selected.Count > 1)
+            {
+                var folderPaths = selected
+                    .Where(i => !string.Equals(i.Kind, "terminal-cmd", StringComparison.OrdinalIgnoreCase)
+                             && !string.Equals(i.Kind, "command", StringComparison.OrdinalIgnoreCase)
+                             && !string.Equals(i.Kind, "url", StringComparison.OrdinalIgnoreCase)
+                             && !string.IsNullOrWhiteSpace(i.Path)
+                             && (string.Equals(i.Kind, "folder", StringComparison.OrdinalIgnoreCase) || Directory.Exists(i.Path)))
+                    .Select(i => i.Path)
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+
+                var others = selected.Where(i => !folderPaths.Contains(i.Path ?? "", StringComparer.OrdinalIgnoreCase)).ToList();
+
+                if (folderPaths.Count > 0)
+                {
+                    _ = RunOnStaThread(() => ShellActions.OpenFoldersAsTabs(folderPaths));
+                    Status($"Opened {folderPaths.Count} folder(s) in one Explorer window.");
+                }
+
+                foreach (var item in others)
+                    OpenWorkspaceItem(item);
+
+                if (folderPaths.Count == 0 && others.Count > 0)
+                    Status($"Opened {others.Count} item(s).");
+                return;
+            }
+
+            var only = selected[0];
+            OpenWorkspaceItem(only);
+            Status($"Opened '{only.Name}'.");
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Could not open:\n{item.DisplayPath}\n\n{ex.Message}", "Open Failed", MessageBoxButton.OK, MessageBoxImage.Error);
+            var name = selected.Count == 1 ? selected[0].DisplayPath : $"{selected.Count} selected items";
+            MessageBox.Show($"Could not open:\n{name}\n\n{ex.Message}", "Open Failed", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -656,17 +688,28 @@ public partial class MainWindow : Window
 
     private void OpenInExplorerOnly_Click(object sender, RoutedEventArgs e)
     {
-        var item = SelectedItem; if (item == null) return;
+        var selected = ItemsList.SelectedItems.OfType<WorkspaceItem>().ToList();
+        if (selected.Count == 0 && SelectedItem is WorkspaceItem single) selected.Add(single);
+        if (selected.Count == 0) return;
         try
         {
-            var path = item.Path;
-            if (string.IsNullOrWhiteSpace(path) && !string.Equals(item.Kind, "url", StringComparison.OrdinalIgnoreCase))
+            var paths = selected
+                .Select(i => i.Path)
+                .Where(p => !string.IsNullOrWhiteSpace(p))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            if (paths.Count == 0) { Status("Selected item(s) have no path to open in Explorer."); return; }
+
+            if (paths.Count > 1)
             {
-                Status("This item has no path to open in Explorer.");
-                return;
+                _ = RunOnStaThread(() => ShellActions.OpenFoldersAsTabs(paths));
+                Status($"Opened {paths.Count} folder(s) in one Explorer window.");
             }
-            ShellActions.OpenInExplorer(path);
-            Status($"Opened '{item.Name}' in Explorer.");
+            else
+            {
+                ShellActions.OpenInExplorer(paths[0]);
+                Status($"Opened in Explorer: {paths[0]}");
+            }
         }
         catch (Exception ex)
         {
@@ -1106,6 +1149,8 @@ public partial class MainWindow : Window
         return dlg.ShowDialog() == true ? dlg.ResultText : null;
     }
 }
+
+
 
 
 
