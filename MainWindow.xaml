@@ -219,6 +219,9 @@
                                     <Button Style="{StaticResource IconButton}" Click="OpenAll_Click" Margin="0,0,8,4" ToolTip="Open every folder in this workspace as tabs in one Explorer window">
                                         <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource SmallGlyph}" Text="&#xE8A7;"/><TextBlock Text="Open All (Tabs)"/></StackPanel>
                                     </Button>
+                                    <Button Style="{StaticResource IconButton}" Click="OpenItem_Click" Margin="0,0,8,4" ToolTip="Open selected folder(s) (multi-select opens in one Explorer window) or run selected action">
+                                        <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource SmallGlyph}" Text="&#xE838;"/><TextBlock Text="Open"/></StackPanel>
+                                    </Button>
                                     <Button Style="{StaticResource IconButton}" Click="OpenAllTerminal_Click" Margin="0,0,8,4" ToolTip="Open Terminal in the selected folder (or first folder)">
                                         <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource SmallGlyph}" Text="&#xE756;"/><TextBlock Text="Open Terminal"/></StackPanel>
                                     </Button>
