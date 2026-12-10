@@ -23,7 +23,7 @@
         <Border Grid.Row="0" Background="{DynamicResource App.Surface}" BorderBrush="{DynamicResource App.Border}" BorderThickness="0,0,0,1" Padding="16,12">
             <DockPanel>
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
-                    <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE838;" FontSize="22" Foreground="{DynamicResource App.Accent}" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                    <Image Source="assets/icon.png" Width="28" Height="28" Margin="0,0,10,0" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
                     <StackPanel>
                         <TextBlock Text="Explorer Workspaces" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource App.Text}"/>
                         <TextBlock Text="Project folder workspaces for modding &amp; dev — open as Explorer tabs, snapshot sessions, launch tools." Foreground="{DynamicResource App.TextMuted}" FontSize="12" Margin="0,2,0,0"/>
