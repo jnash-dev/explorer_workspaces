@@ -566,6 +566,80 @@ public partial class MainWindow : Window
         }
     }
 
+    private void SnapshotTerminal_Click(object sender, RoutedEventArgs e)
+    {
+        if (Current == null) { Status("Select a workspace first."); return; }
+        try
+        {
+            var tabs = TerminalTabCapture.GetOpenTabs();
+            if (tabs.Count == 0)
+            {
+                Status("No open Windows Terminal tabs were found to snapshot.");
+                return;
+            }
+
+            int added = 0;
+            foreach (var tab in tabs)
+            {
+                bool duplicate = Current.Items.Any(i =>
+                    string.Equals(i.Kind, "terminal-tab", StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(i.Name, tab.Title, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(i.Path, tab.WorkingDirectory, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(i.Command, tab.Executable, StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(i.Arguments, tab.Arguments, StringComparison.Ordinal));
+                if (duplicate) continue;
+
+                Current.Items.Add(new WorkspaceItem
+                {
+                    Name = tab.Title,
+                    Path = tab.WorkingDirectory,
+                    Kind = "terminal-tab",
+                    Command = tab.Executable,
+                    Arguments = tab.Arguments,
+                    AddedAt = DateTime.Now
+                });
+                added++;
+            }
+
+            Current.UpdatedAt = DateTime.Now;
+            UpdateEmptyItemsHint();
+            _workspaceView?.Refresh();
+            SafeSave();
+            Status(added > 0
+                ? $"Snapshot added {added} Windows Terminal tab(s) to '{Current.Name}'."
+                : "Snapshot found no new terminal tabs (all were already in this workspace).");
+        }
+        catch (Exception ex)
+        {
+            Status($"Terminal tab snapshot failed: {ex.Message}");
+        }
+    }
+
+    private void RelaunchTerminalTabs_Click(object sender, RoutedEventArgs e)
+    {
+        if (Current == null) return;
+        var tabs = Current.Items
+            .Where(i => string.Equals(i.Kind, "terminal-tab", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        if (tabs.Count == 0)
+        {
+            Status("No terminal tabs in this workspace. Use 'Snapshot Terminal Tabs' first.");
+            return;
+        }
+
+        int ok = 0;
+        foreach (var tab in tabs)
+        {
+            try
+            {
+                ShellActions.OpenTerminalTab(tab.Path, tab.Command, tab.Arguments);
+                ok++;
+            }
+            catch (Exception ex) { Status($"Failed to launch tab '{tab.Name}': {ex.Message}"); }
+        }
+        Status($"Relaunched {ok}/{tabs.Count} terminal tab(s).");
+    }
+
     private async void OpenAll_Click(object sender, RoutedEventArgs e)
     {
         if (Current == null) return;
@@ -670,6 +744,8 @@ public partial class MainWindow : Window
             ShellActions.OpenUrl(item.Path);
         else if (string.Equals(item.Kind, "terminal-cmd", StringComparison.OrdinalIgnoreCase))
             ShellActions.OpenTerminalCommand(item.Path, item.Command);
+        else if (string.Equals(item.Kind, "terminal-tab", StringComparison.OrdinalIgnoreCase))
+            ShellActions.OpenTerminalTab(item.Path, item.Command, item.Arguments);
         else if (string.Equals(item.Kind, "command", StringComparison.OrdinalIgnoreCase))
             ShellActions.RunCommand(item.Command, item.Arguments, ShellActions.ResolveDirectory(item.Path));
         else
@@ -694,6 +770,7 @@ public partial class MainWindow : Window
         if (Current == null) return;
         var actions = Current.Items.Where(i =>
             string.Equals(i.Kind, "terminal-cmd", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(i.Kind, "terminal-tab", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(i.Kind, "command", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(i.Kind, "url", StringComparison.OrdinalIgnoreCase)).ToList();
         if (actions.Count == 0)
@@ -1036,6 +1113,13 @@ public partial class MainWindow : Window
         if (ContextWorkspace == null) return;
         WorkspaceList.SelectedItem = ContextWorkspace;
         Snapshot_Click(sender, e);
+    }
+
+    private void WorkspaceSnapshotTerminal_Click(object sender, RoutedEventArgs e)
+    {
+        if (ContextWorkspace == null) return;
+        WorkspaceList.SelectedItem = ContextWorkspace;
+        SnapshotTerminal_Click(sender, e);
     }
 
     private void WorkspaceOpenTerminal_Click(object sender, RoutedEventArgs e)

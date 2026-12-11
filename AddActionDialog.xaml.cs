@@ -68,6 +68,15 @@ public partial class AddActionDialog : Window
                 CommandBox.Visibility = Visibility.Visible;
                 CommandLabel.Visibility = Visibility.Visible;
                 break;
+            case "terminal-tab":
+                PathLabel.Text = "Working directory";
+                CommandLabel.Text = "Shell / executable (e.g. powershell.exe, cmd.exe)";
+                ArgsLabel.Text = "Arguments (optional)";
+                ArgsLabel.Visibility = Visibility.Visible;
+                ArgsBox.Visibility = Visibility.Visible;
+                CommandBox.Visibility = Visibility.Visible;
+                CommandLabel.Visibility = Visibility.Visible;
+                break;
             case "command":
                 PathLabel.Text = "Working directory (optional)";
                 CommandLabel.Text = "Program / command (e.g. code, wt.exe, build.bat)";
@@ -110,6 +119,7 @@ public partial class AddActionDialog : Window
             {
                 "url" => string.IsNullOrWhiteSpace(path) ? "URL" : path,
                 "terminal-cmd" => string.IsNullOrWhiteSpace(command) ? "Terminal" : command,
+                "terminal-tab" => string.IsNullOrWhiteSpace(path) ? (string.IsNullOrWhiteSpace(command) ? "Terminal Tab" : command) : path.TrimEnd('\\'),
                 _ => string.IsNullOrWhiteSpace(command) ? "Command" : command
             };
         }
@@ -153,7 +163,7 @@ public partial class AddActionDialog : Window
                 Path = path,
                 Command = command,
                 Arguments = args,
-                Color = kind == "terminal-cmd" ? "#4C8DFF" : (kind == "url" ? "#2EAD6D" : (kind == "command" ? "#D4A017" : "#DCB67A"))
+                Color = kind == "terminal-cmd" ? "#4C8DFF" : (kind == "terminal-tab" ? "#8B5CF6" : (kind == "url" ? "#2EAD6D" : (kind == "command" ? "#D4A017" : "#DCB67A")))
             };
         }
 

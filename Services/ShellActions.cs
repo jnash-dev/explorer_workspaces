@@ -167,6 +167,60 @@ public static class ShellActions
         }
     }
 
+    /// <summary>
+    /// Builds the wt.exe arguments that open one captured terminal tab. The executable is always
+    /// quoted (paths with spaces are common) and arguments are passed through unchanged.
+    /// </summary>
+    public static string BuildTerminalTabArguments(string workingDirectory, string executable, string? arguments)
+    {
+        var dir = string.IsNullOrWhiteSpace(workingDirectory)
+            ? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)
+            : workingDirectory.Trim().Trim('"');
+        try { dir = Path.GetFullPath(dir); } catch { /* keep the path as supplied */ }
+        var dirForArg = dir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        if (dirForArg.Length == 2 && dirForArg[1] == ':') dirForArg += Path.DirectorySeparatorChar;
+
+        var exe = string.IsNullOrWhiteSpace(executable) ? "powershell.exe" : executable.Trim().Trim('"');
+        var command = $"\"{exe}\"";
+        if (!string.IsNullOrWhiteSpace(arguments)) command += " " + arguments.Trim();
+        return $"-w 0 nt -d \"{dirForArg}\" -- {command}";
+    }
+
+    /// <summary>Relaunches one captured terminal tab in the current Windows Terminal window.</summary>
+    public static void OpenTerminalTab(string workingDirectory, string executable, string? arguments)
+    {
+        var dir = ResolveDirectory(workingDirectory) ?? workingDirectory ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        if (string.IsNullOrWhiteSpace(dir)) dir = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        try { dir = Path.GetFullPath(dir.Trim().Trim('"')); } catch { /* keep as supplied */ }
+
+        var exe = string.IsNullOrWhiteSpace(executable) ? "powershell.exe" : executable.Trim().Trim('"');
+        var args = arguments?.Trim() ?? "";
+        try
+        {
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = "wt.exe",
+                Arguments = BuildTerminalTabArguments(dir, exe, args),
+                UseShellExecute = true
+            });
+            return;
+        }
+        catch
+        {
+            // No Windows Terminal: run the executable in a standalone PowerShell window instead.
+            var literal = exe.Replace("`", "``");
+            var psInner = $"Set-Location -LiteralPath '{dir.Replace("'", "''")}'; & \"{literal}\"" +
+                          (args.Length > 0 ? " " + args : "");
+            var encoded = Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes(psInner));
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = "powershell.exe",
+                Arguments = $"-NoExit -EncodedCommand {encoded}",
+                UseShellExecute = true
+            });
+        }
+    }
+
     public static string? ResolveDirectory(string path)
     {
         if (string.IsNullOrWhiteSpace(path)) return null;

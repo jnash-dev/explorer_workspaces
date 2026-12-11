@@ -37,9 +37,13 @@
                 <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource App.TextMuted}" Margin="0,0,0,14"
                            Text="Snapshot Open Explorer Tabs captures the folders currently open in File Explorer and adds them to the selected workspace. This is useful for saving your current working session."/>
 
+                <TextBlock Text="Snapshot Windows Terminal tabs" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource App.TextMuted}" Margin="0,0,0,14"
+                           Text="Snapshot Terminal Tabs captures the titles of your open Windows Terminal tabs and stages each tab's working directory and shell command from its process, so you can review or edit them with Edit... (set Working directory, Shell / executable and Arguments). Relaunch Terminal Tabs (or Launch All Presets) reopens all captured tabs at once in Windows Terminal.&#x0a;&#x0a;Tabs in elevated terminal windows cannot be read by a non-elevated app, and staged details are best-effort: anything the app cannot read is left blank for you to fill in."/>
+
                 <TextBlock Text="Launch presets (restore terminal tabs/commands after reboot)" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,6"/>
                 <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource App.TextMuted}" Margin="0,0,0,14"
-                           Text="Use Add Action to save launch presets in a workspace (and Edit to update them later):&#x0a;• Terminal Command (Windows Terminal tab): stores a working directory + command (e.g. npm run dev, dotnet watch run). Launch All Presets opens each as a new Windows Terminal tab and runs the command.&#x0a;• Command / Program: runs an executable/script with optional args.&#x0a;• URL: opens a web page.&#x0a;&#x0a;Tip: create one Terminal Command action per tab/command you normally keep running, then click Launch All Presets after reboot to restore your setup."/>
+                           Text="Use Add Action to save launch presets in a workspace (and Edit to update them later):&#x0a;• Terminal Command (Windows Terminal tab): stores a working directory + command (e.g. npm run dev, dotnet watch run). Launch All Presets opens each as a new Windows Terminal tab and runs the command.&#x0a;• Terminal Tab (captured): stores a working directory + shell executable + arguments; relaunched by Relaunch Terminal Tabs.&#x0a;• Command / Program: runs an executable/script with optional args.&#x0a;• URL: opens a web page.&#x0a;&#x0a;Tip: create one Terminal Command action per tab/command you normally keep running, then click Launch All Presets after reboot to restore your setup."/>
 
                 <TextBlock Text="Explorer right-click integration" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,6"/>
                 <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource App.TextMuted}" Margin="0,0,0,14"
