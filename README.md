@@ -23,6 +23,7 @@ When you're modding a game or building an app, one "project" is usually spread a
 - **Workspace groups**: named, color-coded workspaces (pin, reorder, search/filter, duplicate, rename, delete).
 - **Open All as tabs**: opens workspace folders in a single Windows 11 File Explorer window as tabs (best-effort).
 - **Snapshot open Explorer tabs**: capture currently open Explorer folders/tabs into the selected workspace.
+- **Snapshot Windows Terminal tabs**: capture open terminal tabs with their working directory and shell command pre-filled; **Relaunch Terminal Tabs** reopens them all at once. Each tab can be edited individually via **Edit...**.
 - **Per-item actions**: Open / Run, Open in Explorer, Open in Terminal, Open in VS Code, Reveal in Explorer, Copy Path, Edit, Set Color, Remove.
 - **Launch presets / actions**: save terminal commands, programs, and URLs per workspace.
   - **Launch All Presets** to restore your setup after reboot.

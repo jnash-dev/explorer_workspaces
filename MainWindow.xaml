@@ -84,6 +84,7 @@
                             <ContextMenu>
                                 <MenuItem Header="Open All (Tabs)" Click="WorkspaceOpenAll_Click"/>
                                 <MenuItem Header="Snapshot Open Explorer Tabs" Click="WorkspaceSnapshot_Click"/>
+                                <MenuItem Header="Snapshot Windows Terminal Tabs" Click="WorkspaceSnapshotTerminal_Click"/>
                                 <MenuItem Header="Open in Terminal" Click="WorkspaceOpenTerminal_Click"/>
                                 <Separator/>
                                 <MenuItem Header="Rename" Click="WorkspaceRename_Click"/>
@@ -216,6 +217,9 @@
                                     <Button Style="{StaticResource IconButton}" Click="Snapshot_Click" Margin="0,0,8,4" ToolTip="Capture currently open Explorer folders/tabs into this workspace">
                                         <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource SmallGlyph}" Text="&#xE722;"/><TextBlock Text="Snapshot Open Explorer Tabs"/></StackPanel>
                                     </Button>
+                                    <Button Style="{StaticResource IconButton}" Click="SnapshotTerminal_Click" Margin="0,0,8,4" ToolTip="Capture open Windows Terminal tabs (title, working directory and executable) into this workspace">
+                                        <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource SmallGlyph}" Text="&#xE756;"/><TextBlock Text="Snapshot Terminal Tabs"/></StackPanel>
+                                    </Button>
                                     <Button Style="{StaticResource IconButton}" Click="OpenAll_Click" Margin="0,0,8,4" ToolTip="Open every folder in this workspace as tabs in one Explorer window">
                                         <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource SmallGlyph}" Text="&#xE8A7;"/><TextBlock Text="Open All (Tabs)"/></StackPanel>
                                     </Button>
@@ -230,6 +234,9 @@
                                     </Button>
                                     <Button Style="{StaticResource IconButton}" Click="LaunchPresets_Click" Margin="0,0,8,4" ToolTip="Run all saved command/terminal/URL preset actions in this workspace">
                                         <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource SmallGlyph}" Text="&#xE768;"/><TextBlock Text="Launch All Presets"/></StackPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource IconButton}" Click="RelaunchTerminalTabs_Click" Margin="0,0,8,4" ToolTip="Reopen all captured terminal tabs at once in Windows Terminal">
+                                        <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource SmallGlyph}" Text="&#xE768;"/><TextBlock Text="Relaunch Terminal Tabs"/></StackPanel>
                                     </Button>
                                     <Button Style="{StaticResource IconButton}" Click="RunSelectedAction_Click" Margin="0,0,8,4" ToolTip="Run/open the selected preset or item">
                                         <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource SmallGlyph}" Text="&#xE8A7;"/><TextBlock Text="Run Preset"/></StackPanel>

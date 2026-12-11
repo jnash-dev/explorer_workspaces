@@ -41,6 +41,7 @@ public class WorkspaceItem : INotifyPropertyChanged
         get
         {
             if (string.Equals(Kind, "command", StringComparison.OrdinalIgnoreCase)) return true;
+            if (string.Equals(Kind, "terminal-tab", StringComparison.OrdinalIgnoreCase)) return true;
             if (string.Equals(Kind, "url", StringComparison.OrdinalIgnoreCase)) return true;
             if (string.IsNullOrWhiteSpace(Path)) return false;
             return Directory.Exists(Path) || File.Exists(Path);
@@ -59,6 +60,14 @@ public class WorkspaceItem : INotifyPropertyChanged
                 if (string.IsNullOrWhiteSpace(Path)) return "Terminal preset";
                 if (Directory.Exists(Path)) return "Terminal preset";
                 return "Terminal preset (missing dir)";
+            }
+
+            if (string.Equals(Kind, "terminal-tab", StringComparison.OrdinalIgnoreCase))
+            {
+                if (string.IsNullOrWhiteSpace(Command)) return "Terminal tab (no executable)";
+                if (!string.IsNullOrWhiteSpace(Path) && !Directory.Exists(Path) && !File.Exists(Path))
+                    return "Terminal tab (missing dir)";
+                return "Terminal tab";
             }
 
             if (string.Equals(Kind, "command", StringComparison.OrdinalIgnoreCase))

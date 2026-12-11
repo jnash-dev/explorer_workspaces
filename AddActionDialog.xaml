@@ -11,6 +11,7 @@
             <TextBlock Text="Type" Margin="0,0,0,6"/>
             <ComboBox x:Name="TypeBox" MinHeight="32" SelectedIndex="0" SelectionChanged="TypeBox_SelectionChanged">
                 <ComboBoxItem Content="Terminal Command (Windows Terminal tab)" Tag="terminal-cmd"/>
+                <ComboBoxItem Content="Terminal Tab (captured, with working dir + executable)" Tag="terminal-tab"/>
                 <ComboBoxItem Content="Command / Program" Tag="command"/>
                 <ComboBoxItem Content="URL" Tag="url"/>
                 <ComboBoxItem Content="Folder / File Path" Tag="folder"/>
