@@ -106,12 +106,125 @@ public static class ShellActions
         }
     }
 
+    // Windows PowerShell does not search the current directory for commands, and ShellExecute
+    // does not search the supplied working directory for the program itself. A preset that stores
+    // a bare name such as "CastleMinerZ.exe" therefore needs an explicit path/relative prefix.
+    private static readonly string[] ExecutableExtensions = { ".exe", ".bat", ".cmd", ".ps1", ".com" };
+
+    /// <summary>
+    /// Resolves a bare program name against a working directory so ShellExecute can find it.
+    /// Names that already contain a path or PowerShell syntax are returned unchanged.
+    /// </summary>
+    public static string ResolveExecutablePath(string command, string? workingDirectory)
+    {
+        if (string.IsNullOrWhiteSpace(command)) return command;
+        if (string.IsNullOrWhiteSpace(workingDirectory) || !Directory.Exists(workingDirectory)) return command;
+
+        var name = command.Trim();
+        if (name.Length >= 2 && name[0] == '"' && name[^1] == '"')
+            name = name.Substring(1, name.Length - 2).Trim();
+        if (string.IsNullOrWhiteSpace(name)) return command;
+
+        // Only bare file names are ambiguous. Paths, drives, wildcards and PowerShell
+        // operators must be left alone.
+        if (name[0] == '.' || name.IndexOfAny(new[] { '\\', '/', ':', '*', '?', '&', '|', ';', '$', '(', ')' }) >= 0)
+            return command;
+
+        var direct = Path.Combine(workingDirectory, name);
+        if (File.Exists(direct)) return direct;
+
+        if (!Path.HasExtension(name))
+        {
+            foreach (var ext in ExecutableExtensions)
+            {
+                var candidate = Path.Combine(workingDirectory, name + ext);
+                if (File.Exists(candidate)) return candidate;
+            }
+        }
+        return command;
+    }
+
+    /// <summary>
+    /// Builds the PowerShell command text for a terminal preset: set the working directory,
+    /// then run the saved command. A bare executable/script name that exists in that directory
+    /// is rewritten to an explicit ".\name" invocation using the call operator, because
+    /// Windows PowerShell does not load commands from the current location by default.
+    /// </summary>
+    public static string BuildTerminalCommand(string workingDirectory, string command)
+    {
+        var dir = string.IsNullOrWhiteSpace(workingDirectory)
+            ? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)
+            : workingDirectory.Trim().Trim('"');
+        try { dir = Path.GetFullPath(dir); } catch { /* keep the path as supplied */ }
+
+        var location = $"Set-Location -LiteralPath '{dir.Replace("'", "''")}'";
+        return string.IsNullOrWhiteSpace(command)
+            ? location
+            : $"{location}; {RewriteLocalExecutable(dir, command.Trim())}";
+    }
+
+    private static string RewriteLocalExecutable(string directory, string command)
+    {
+        var trimmed = command.TrimStart();
+        if (trimmed.Length == 0) return command;
+
+        // Explicit call operator, variables and expressions are already unambiguous.
+        if (trimmed[0] == '&' || trimmed[0] == '$' || trimmed[0] == '(') return command;
+
+        var (token, end) = ReadFirstToken(trimmed);
+        if (string.IsNullOrEmpty(token)) return command;
+        if (token[0] == '.' ||
+            token.IndexOfAny(new[] { '\\', '/', ':', '*', '?', '&', '|', ';', '$', '(', ')', '[', ']', '{', '}', '<', '>' }) >= 0)
+            return command; // already a path or PowerShell syntax
+
+        var name = FindLocalExecutable(directory, token);
+        if (name == null) return command;
+
+        // "&" makes a quoted path executable and handles spaces in the file name.
+        var literal = ".\\" + name.Replace("`", "``");
+        return $"& \"{literal}\"" + trimmed.Substring(end);
+    }
+
+    private static string? FindLocalExecutable(string directory, string name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return null;
+        if (File.Exists(Path.Combine(directory, name))) return name;
+
+        if (!Path.HasExtension(name))
+        {
+            foreach (var ext in ExecutableExtensions)
+                if (File.Exists(Path.Combine(directory, name + ext))) return name + ext;
+        }
+        return null;
+    }
+
+    private static (string Token, int End) ReadFirstToken(string s)
+    {
+        int i = 0;
+        while (i < s.Length && char.IsWhiteSpace(s[i])) i++;
+        if (i >= s.Length) return ("", i);
+
+        if (s[i] == '"' || s[i] == '\'')
+        {
+            var quote = s[i++];
+            var start = i;
+            while (i < s.Length && s[i] != quote) i++;
+            var token = s.Substring(start, i - start);
+            if (i < s.Length) i++; // consume closing quote
+            return (token, i);
+        }
+
+        var startOfToken = i;
+        while (i < s.Length && !char.IsWhiteSpace(s[i])) i++;
+        return (s.Substring(startOfToken, i - startOfToken), i);
+    }
+
     public static void RunCommand(string command, string? arguments = null, string? workingDirectory = null)
     {
         if (string.IsNullOrWhiteSpace(command)) return;
         var psi = new ProcessStartInfo
         {
-            FileName = command,
+            FileName = ResolveExecutablePath(command, workingDirectory),
             Arguments = arguments ?? "",
             UseShellExecute = true
         };
@@ -136,9 +249,8 @@ public static class ShellActions
         if (dirForArg.Length == 2 && dirForArg[1] == ':') dirForArg += Path.DirectorySeparatorChar; // keep "C:\" rooted
 
         // Build a PowerShell command that always sets location first (belt-and-suspenders with wt -d).
-        var psInner = string.IsNullOrWhiteSpace(command)
-            ? $"Set-Location -LiteralPath '{dir.Replace("'", "''")}'"
-            : $"Set-Location -LiteralPath '{dir.Replace("'", "''")}'; {command}";
+        // Local executables are given an explicit ".\" prefix so PowerShell can find them.
+        var psInner = BuildTerminalCommand(dir, command);
 
         // Encode as -EncodedCommand to avoid fragile nested quoting through wt/cmd parsing.
         var encoded = Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes(psInner));
